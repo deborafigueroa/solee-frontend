@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Header from "../components/Header";
 import api from "../api/axiosConfig";
+import InsigniaOrganizador from "../components/InsigniaOrganizador";
 
 const FILTROS = [
   ["todas", "Todas"],
@@ -25,6 +26,7 @@ function PanelOrganizador() {
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState(null);
   const [filtro, setFiltro] = useState("todas");
+  const [nivel, setNivel] = useState(null);
 
   useEffect(() => {
     const cargar = async () => {
@@ -44,6 +46,10 @@ function PanelOrganizador() {
       }
     };
     cargar();
+  }, []);
+
+  useEffect(() => {
+    api.get("/perfil").then((r) => setNivel(r.data.nivelOrganizador)).catch(() => {});
   }, []);
 
   const cambiarEstado = async (act, nuevoEstado) => {
@@ -97,6 +103,18 @@ function PanelOrganizador() {
             + Nueva Actividad
           </button>
         </div>
+
+        {nivel && (
+          <div style={styles.nivelBox}>
+            <InsigniaOrganizador organizador={{ nivel }} />
+            <span>
+              {nivel === "nuevo" &&
+                "Como organizador nuevo puedes tener hasta 2 actividades activas y cupos de hasta 15 personas. Subes de nivel con buenas reseñas de al menos 3 personas."}
+              {nivel === "consolidado" && "Sin límites de actividades ni de cupos."}
+              {nivel === "verificado" && "Cuenta verificada por Solee. Sin límites de actividades ni de cupos."}
+            </span>
+          </div>
+        )}
 
         <div style={styles.statsRow}>
           <div style={styles.statCard}>
@@ -211,6 +229,7 @@ const styles = {
   topBar: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" },
   title: { fontSize: "22px", color: "#222", margin: 0 },
   newButton: { padding: "10px 16px", borderRadius: "8px", border: "none", background: "#F19195", color: "white", fontWeight: "bold", cursor: "pointer", fontFamily: font },
+  nivelBox: { background: "white", borderRadius: "10px", padding: "12px 14px", marginBottom: "16px", boxShadow: "0 2px 6px rgba(0,0,0,0.08)", fontSize: "13px", color: "#555", display: "flex", flexDirection: "column", gap: "6px" },
   statsRow: { display: "flex", gap: "10px", marginBottom: "20px", flexWrap: "wrap" },
   statCard: { flex: 1, minWidth: "110px", background: "white", borderRadius: "10px", padding: "14px", textAlign: "center", boxShadow: "0 2px 6px rgba(0,0,0,0.08)" },
   statNumber: { fontSize: "22px", fontWeight: "bold", color: "#D3A47D", margin: "0 0 4px 0" },
