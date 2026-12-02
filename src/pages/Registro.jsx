@@ -11,7 +11,7 @@ function Registro() {
   const [tipoCuenta, setTipoCuenta] = useState("persona");
   const [form, setForm] = useState({
     nombre: "", rut: "", fechaNacimiento: "", telefono: "", comuna: "",
-    email: "", password: "", confirmPassword: "",
+    email: "", password: "", confirmPassword: "", codigoInvitacion: "",
   });
   const [intereses, setIntereses] = useState([]);
   const [aceptaTerminos, setAceptaTerminos] = useState(false);
@@ -62,6 +62,7 @@ function Registro() {
       aceptaTerminos,
     };
     if (!esOrganizacion) payload.fechaNacimiento = form.fechaNacimiento;
+    if (rol === "organizador") payload.codigoInvitacion = form.codigoInvitacion.trim();
 
     setEnviando(true);
     try {
@@ -116,6 +117,19 @@ function Registro() {
                 </div>
               </div>
             )}
+
+            {rol === "organizador" &&
+              campo(
+                "Código de invitación (beta)",
+                <input
+                  style={styles.input}
+                  name="codigoInvitacion"
+                  placeholder="Te lo entregamos al invitarte"
+                  required
+                  value={form.codigoInvitacion}
+                  onChange={handleChange}
+                />
+              )}
 
             {campo(
               esOrganizacion ? "Nombre de la organización" : "Nombre completo",
