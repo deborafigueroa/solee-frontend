@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { quitarDispositivoActual } from "../utils/notificaciones";
+import api from "../api/axiosConfig";
 
 // Devuelve true cuando la pantalla es angosta (celular o tablet chica)
 const useCompacto = (ancho = 820) => {
@@ -32,6 +33,21 @@ function Header() {
     : "Participante";
   const inicial = (usuario?.nombre || "?").trim().charAt(0).toUpperCase();
   const inicio = esOrganizador ? "/panel-organizador" : "/home";
+
+  const habilitados = usuario?.rolesHabilitados || [];
+  const puedeAlternar = habilitados.length > 1;
+  const otroRol = esOrganizador ? "participante" : "organizador";
+
+  const cambiarModo = async () => {
+    try {
+      const { data } = await api.post("/auth/cambiar-rol", { rol: otroRol });
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("usuario", JSON.stringify({ ...usuario, ...data.usuario }));
+      navigate(otroRol === "organizador" ? "/panel-organizador" : "/home");
+    } catch (err) {
+      alert(err.response?.data?.mensaje || "No se pudo cambiar de modo.");
+    }
+  };
 
   const cerrarSesion = async () => {
     try {
@@ -98,6 +114,18 @@ function Header() {
         <div style={styles.derecha}>
           {usuario && (
             <>
+              {puedeAlternar && (
+                <button
+                  style={compacto ? styles.icono : styles.salir}
+                  onClick={cambiarModo}
+                  title={`Cambiar a modo ${otroRol}`}
+                  aria-label={`Cambiar a modo ${otroRol}`}
+                >
+                  <span aria-hidden="true">🔄</span>
+                  {!compacto && <span style={styles.texto}>Modo {otroRol}</span>}
+                </button>
+              )}
+
               <button
                 style={enPerfil ? styles.perfilActivo : styles.perfil}
                 onClick={() => navigate("/perfil")}
