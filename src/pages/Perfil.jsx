@@ -44,6 +44,10 @@ function Perfil() {
   const [cambiandoClave, setCambiandoClave] = useState(false);
   const [mensajeClave, setMensajeClave] = useState(null);
 
+  const [requisito, setRequisito] = useState(null);
+  const [activando, setActivando] = useState(false);
+  const [mensajeModo, setMensajeModo] = useState(null);
+
   useEffect(() => {
     const cargar = async () => {
       try {
@@ -52,6 +56,9 @@ function Perfil() {
         setDatos({ nombre: data.nombre, telefono: data.telefono, comuna: data.comuna });
         setIntereses(data.intereses);
         setInteresesGuardados(data.intereses);
+        if (!(data.rolesHabilitados || []).includes("organizador")) {
+          api.get("/perfil/organizador/requisito").then((r) => setRequisito(r.data)).catch(() => {});
+        }
       } catch (err) {
         setError("No se pudo cargar tu perfil.");
       } finally {
@@ -112,6 +119,29 @@ function Perfil() {
     }
   };
 
+  const guardarModosEnSesion = (data) => {
+    const actual = JSON.parse(localStorage.getItem("usuario") || "{}");
+    localStorage.setItem(
+      "usuario",
+      JSON.stringify({ ...actual, rolesHabilitados: data.rolesHabilitados, nivelOrganizador: data.nivelOrganizador })
+    );
+  };
+
+  const activarModo = async (ruta, textoOk) => {
+    setActivando(true);
+    setMensajeModo(null);
+    try {
+      const { data } = await api.post(ruta);
+      setPerfil(data);
+      guardarModosEnSesion(data);
+      setMensajeModo({ tipo: "ok", texto: textoOk });
+    } catch (err) {
+      setMensajeModo({ tipo: "error", texto: err.response?.data?.mensaje || "No se pudo activar el modo." });
+    } finally {
+      setActivando(false);
+    }
+  };
+
   if (cargando) {
     return (
       <>
@@ -131,6 +161,9 @@ function Perfil() {
   }
 
   const esParticipante = perfil.rol === "participante";
+  const habilitados = perfil.rolesHabilitados || [];
+  const tieneOrganizador = habilitados.includes("organizador");
+  const tieneParticipante = habilitados.includes("participante");
   const interesesCambiaron =
     JSON.stringify([...intereses].sort()) !== JSON.stringify([...interesesGuardados].sort());
   const mensaje = (m) => m && <p style={m.tipo === "ok" ? styles.ok : styles.error}>{m.texto}</p>;
@@ -170,6 +203,71 @@ function Perfil() {
           </dl>
           <p style={styles.nota}>Estos datos no se pueden editar desde aquí.</p>
         </div>
+
+        {!tieneOrganizador && requisito && (
+          <div style={styles.card}>
+            <h2 style={styles.h2}>Quiero organizar actividades</h2>
+            <p style={styles.texto}>
+              Para cuidar a la comunidad, primero participas. Puedes organizar después de asistir a{" "}
+              {requisito.requeridas} actividades de al menos {requisito.organizadoresRequeridos} organizadores distintos.
+            </p>
+            <div>
+              <p style={styles.texto}>
+                Asistencias: {Math.min(requisito.asistencias, requisito.requeridas)} de {requisito.requeridas}
+              </p>
+              <div style={styles.barraFondo}>
+                <div
+                  style={{
+                    ...styles.barraRelleno,
+                    width: `${Math.min(100, Math.round((requisito.asistencias / requisito.requeridas) * 100))}%`,
+                  }}
+                />
+              </div>
+              <p style={styles.nota}>
+                Organizadores distintos: {Math.min(requisito.organizadores, requisito.organizadoresRequeridos)} de{" "}
+                {requisito.organizadoresRequeridos}
+              </p>
+            </div>
+            {mensaje(mensajeModo)}
+            <button
+              type="button"
+              style={requisito.elegible ? styles.primary : styles.primaryOff}
+              disabled={!requisito.elegible || activando}
+              onClick={() =>
+                activarModo("/perfil/organizador/activar", "¡Listo! Ya puedes cambiar al modo organizador desde la barra superior.")
+              }
+            >
+              {activando ? "Activando..." : "Activar modo organizador"}
+            </button>
+          </div>
+        )}
+
+        {tieneOrganizador && !tieneParticipante && perfil.tipoCuenta !== "organizacion" && (
+          <div style={styles.card}>
+            <h2 style={styles.h2}>Quiero participar en actividades</h2>
+            <p style={styles.texto}>Activa el modo participante para reservar actividades de otros organizadores.</p>
+            {mensaje(mensajeModo)}
+            <button
+              type="button"
+              style={styles.primary}
+              disabled={activando}
+              onClick={() =>
+                activarModo("/perfil/participante/activar", "¡Listo! Ya puedes cambiar al modo participante desde la barra superior.")
+              }
+            >
+              {activando ? "Activando..." : "Activar modo participante"}
+            </button>
+          </div>
+        )}
+
+        {tieneOrganizador && tieneParticipante && (
+          <div style={styles.card}>
+            <h2 style={styles.h2}>Mis modos</h2>
+            <p style={styles.texto}>
+              Tu cuenta tiene los modos participante y organizador. Cambia entre ellos con el botón 🔄 de la barra superior.
+            </p>
+          </div>
+        )}
 
         <form style={styles.card} onSubmit={guardarDatos}>
           <h2 style={styles.h2}>Mis datos</h2>
@@ -298,6 +396,8 @@ const styles = {
   lista: { display: "grid", gridTemplateColumns: "auto 1fr", gap: "6px 14px", margin: 0 },
   dt: { fontSize: "12px", color: "#888" },
   dd: { fontSize: "13px", color: "#333", margin: 0, wordBreak: "break-word" },
+  barraFondo: { height: "8px", borderRadius: "4px", background: "#eee", overflow: "hidden", margin: "6px 0" },
+  barraRelleno: { height: "100%", background: "#D3A47D" },
   nota: { fontSize: "11px", color: "#999", margin: 0 },
   label: { display: "flex", flexDirection: "column", gap: "4px", fontSize: "12px", color: "#666", fontWeight: "bold" },
   input: { padding: "10px", borderRadius: "8px", border: "1px solid #ccc", fontSize: "14px", fontFamily: font, boxSizing: "border-box", width: "100%", fontWeight: "normal" },
