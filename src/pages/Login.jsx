@@ -41,7 +41,7 @@ function Login() {
     localStorage.setItem("usuario", JSON.stringify(usuario));
     navigate(usuario.rol === "organizador" ? "/panel-organizador" : "/home");
   } catch (err) {
-    setError(err.response?.data?.mensaje || "Error de conexión con el servidor");
+    setError(err.response?.data?.mensaje || `Error de conexión con el servidor (${err.message})`);
   }
 };
 
