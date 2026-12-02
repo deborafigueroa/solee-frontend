@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Header from "../components/Header";
 import MapaActividades from "../components/MapaActividades";
 import api from "../api/axiosConfig";
+import InsigniaOrganizador from "../components/InsigniaOrganizador";
 
 const categorias = ["Todas", "música", "danza", "teatro", "artes visuales", "escritura", "fotografía", "cerámica", "tejido", "otros"];
 const niveles = ["", "principiante", "intermedio", "avanzado", "todos los niveles"];
@@ -259,6 +260,9 @@ function Home() {
                 <div style={styles.cardBody}>
                   <span style={styles.badge}>{evento.disciplina}</span>
                   <h3 style={styles.cardTitle}>{evento.titulo}</h3>
+                  <p style={styles.cardInfo}>
+                    <InsigniaOrganizador organizador={evento.organizador} mostrarNombre />
+                  </p>
                   <p style={styles.cardInfo}>
                     📅 {new Date(evento.fechaInicio).toLocaleDateString("es-CL")} · {evento.horario}
                   </p>

@@ -4,6 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import Header from "../components/Header";
 import MapaUbicacion from "../components/MapaUbicacion";
 import api from "../api/axiosConfig";
+import InsigniaOrganizador from "../components/InsigniaOrganizador";
 import ResenasActividad from "../components/ResenasActividad";
 
 const TZ = "America/Santiago";
@@ -222,6 +223,9 @@ function DetalleEvento() {
         <div style={styles.content}>
           <span style={styles.badge}>{evento.disciplina}</span>
           <h1 style={styles.title}>{evento.titulo}</h1>
+          <div style={{ margin: "-8px 0 16px" }}>
+            <InsigniaOrganizador organizador={evento.organizador} mostrarNombre />
+          </div>
 
           <div style={styles.infoBox}>
             <p style={styles.info}>📅 <strong>{horario.fecha}</strong></p>
